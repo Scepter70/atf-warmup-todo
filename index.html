@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zhero Tasks — ATF Warmup To-Do App</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #171a21;
+    --card2: #1e222b;
+    --line: #2a2f3a;
+    --text: #e8eaf0;
+    --muted: #9aa3b2;
+    --accent: #ff4d5e;
+    --accent2: #ff7a45;
+    --ok: #34d399;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+  }
+  .app {
+    width: 100%;
+    max-width: 560px;
+  }
+  header { text-align: center; margin-bottom: 24px; }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 4px 12px;
+    margin-bottom: 10px;
+  }
+  h1 { font-size: 28px; font-weight: 800; }
+  h1 span { color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+  }
+
+  form.add {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  form.add input {
+    flex: 1;
+    background: var(--card2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 15px;
+    padding: 12px 14px;
+    outline: none;
+  }
+  form.add input:focus { border-color: var(--accent); }
+  form.add button {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 12px 18px;
+    cursor: pointer;
+  }
+  form.add button:hover { filter: brightness(1.1); }
+
+  .filters {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .filters button {
+    flex: 1;
+    background: var(--card2);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 8px 0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .filters button.active {
+    color: #fff;
+    border-color: var(--accent);
+    background: rgba(255,77,94,0.12);
+  }
+
+  ul.tasks { list-style: none; }
+  ul.tasks li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    animation: appear 0.18s ease;
+  }
+  @keyframes appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  ul.tasks li .check {
+    width: 22px; height: 22px;
+    border: 2px solid var(--muted);
+    border-radius: 50%;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: #fff;
+  }
+  ul.tasks li.done .check { background: var(--ok); border-color: var(--ok); }
+  ul.tasks li .text { flex: 1; font-size: 15px; word-break: break-word; }
+  ul.tasks li.done .text { color: var(--muted); text-decoration: line-through; }
+  ul.tasks li .btns { display: flex; gap: 6px; }
+  ul.tasks li .btns button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 15px;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  ul.tasks li .btns button:hover { color: var(--text); background: var(--line); }
+  ul.tasks li .edit-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 6px 10px;
+    font-size: 15px;
+    outline: none;
+  }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 28px 0 12px;
+    font-size: 14px;
+  }
+
+  .status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .status button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .status button:hover { color: var(--accent); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--card2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .toast.show { opacity: 1; }
+
+  footer {
+    margin-top: 26px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="badge">Team Zhero · ATF Warmup</div>
+    <h1>Zhero <span>Tasks</span></h1>
+    <p class="subtitle">A fast, offline-ready to-do list — add, complete, edit and delete tasks.</p>
+  </header>
+
+  <div class="card">
+    <form class="add" id="addForm">
+      <input type="text" id="taskInput" placeholder="What needs to be done?" autocomplete="off" maxlength="200">
+      <button type="submit">Add</button>
+    </form>
+
+    <div class="filters" id="filters">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="active">Active</button>
+      <button data-filter="done">Completed</button>
+    </div>
+
+    <ul class="tasks" id="taskList"></ul>
+    <div class="empty" id="emptyMsg" hidden>No tasks here yet. Add one above! ✍️</div>
+
+    <div class="status">
+      <span id="counter">0 tasks · 0 completed</span>
+      <button id="clearDone">Clear completed</button>
+    </div>
+  </div>
+
+  <footer>
+    Built by <strong>Team Zhero</strong> for the ATF AI Challenge warmup ·
+    <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var STORAGE_KEY = "zhero-tasks-v1";
+  var tasks = [];
+  var filter = "all";
+
+  var listEl = document.getElementById("taskList");
+  var emptyEl = document.getElementById("emptyMsg");
+  var counterEl = document.getElementById("counter");
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      tasks = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(tasks)) tasks = [];
+    } catch (e) { tasks = []; }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+    catch (e) { /* storage unavailable */ }
+  }
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 1600);
+  }
+
+  function escapeHtml(s) {
+    var d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function visible() {
+    if (filter === "active") return tasks.filter(function (t) { return !t.done; });
+    if (filter === "done") return tasks.filter(function (t) { return t.done; });
+    return tasks;
+  }
+
+  function render() {
+    listEl.innerHTML = "";
+    var items = visible();
+    items.forEach(function (t) {
+      var li = document.createElement("li");
+      if (t.done) li.className = "done";
+
+      var check = document.createElement("div");
+      check.className = "check";
+      check.setAttribute("role", "checkbox");
+      check.setAttribute("aria-checked", t.done ? "true" : "false");
+      check.title = "Toggle complete";
+      check.textContent = t.done ? "✓" : "";
+      check.addEventListener("click", function () { toggle(t.id); });
+
+      var text = document.createElement("span");
+      text.className = "text";
+      text.textContent = t.text;
+
+      var btns = document.createElement("div");
+      btns.className = "btns";
+
+      var editBtn = document.createElement("button");
+      editBtn.textContent = "✎";
+      editBtn.title = "Edit task";
+      editBtn.addEventListener("click", function () { startEdit(li, t); });
+
+      var delBtn = document.createElement("button");
+      delBtn.textContent = "🗑";
+      delBtn.title = "Delete task";
+      delBtn.addEventListener("click", function () { remove(t.id); });
+
+      btns.appendChild(editBtn);
+      btns.appendChild(delBtn);
+      li.appendChild(check);
+      li.appendChild(text);
+      li.appendChild(btns);
+      listEl.appendChild(li);
+    });
+
+    var doneCount = tasks.filter(function (t) { return t.done; }).length;
+    counterEl.textContent = tasks.length + (tasks.length === 1 ? " task" : " tasks") +
+      " · " + doneCount + " completed";
+    emptyEl.hidden = items.length > 0;
+    emptyEl.textContent = tasks.length === 0
+      ? "No tasks here yet. Add one above! ✍️"
+      : "Nothing in this filter. Try another tab.";
+  }
+
+  function add(text) {
+    text = text.trim();
+    if (!text) { toast("Type a task first"); return; }
+    tasks.unshift({ id: Date.now() + "" + Math.floor(Math.random() * 1000), text: text, done: false, created: new Date().toISOString() });
+    save(); render();
+  }
+
+  function toggle(id) {
+    tasks.forEach(function (t) { if (t.id === id) t.done = !t.done; });
+    save(); render();
+  }
+
+  function remove(id) {
+    tasks = tasks.filter(function (t) { return t.id !== id; });
+    save(); render(); toast("Task deleted");
+  }
+
+  function clearDone() {
+    var n = tasks.filter(function (t) { return t.done; }).length;
+    if (!n) { toast("No completed tasks"); return; }
+    tasks = tasks.filter(function (t) { return !t.done; });
+    save(); render(); toast(n + " completed task(s) cleared");
+  }
+
+  function startEdit(li, t) {
+    var span = li.querySelector(".text");
+    var input = document.createElement("input");
+    input.className = "edit-input";
+    input.value = t.text;
+    input.maxLength = 200;
+    span.replaceWith(input);
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+
+    function commit() {
+      var v = input.value.trim();
+      if (v) { t.text = v; save(); toast("Task updated"); }
+      render();
+    }
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") commit();
+      if (e.key === "Escape") render();
+    });
+    input.addEventListener("blur", commit);
+  }
+
+  document.getElementById("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var input = document.getElementById("taskInput");
+    add(input.value);
+    input.value = "";
+    input.focus();
+  });
+
+  document.getElementById("filters").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    filter = b.getAttribute("data-filter");
+    document.querySelectorAll(".filters button").forEach(function (x) {
+      x.classList.toggle("active", x === b);
+    });
+    render();
+  });
+
+  document.getElementById("clearDone").addEventListener("click", clearDone);
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
